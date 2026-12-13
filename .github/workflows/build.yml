@@ -7,8 +7,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Lihat isi repo
-        run: find . -not -path './.git/*' | sort
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -16,8 +14,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.4.1
-      - run: gradle build
+      - name: Build
+        run: |
+          echo "=== Isi repo ==="
+          find . -not -path './.git/*' | sort
+          F=$(find . -name build.gradle -not -path './.git/*' | head -n 1)
+          if [ -z "$F" ]; then
+            echo "build.gradle TIDAK ADA di repo ini"
+            exit 1
+          fi
+          cd "$(dirname "$F")"
+          echo "Folder proyek: $(pwd)"
+          gradle build
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp build/libs/SlamStun-1.0.0.jar "$GITHUB_WORKSPACE/out/"
       - uses: actions/upload-artifact@v4
         with:
           name: SlamStun-jar
-          path: build/libs/SlamStun-1.0.0.jar
+          path: out/SlamStun-1.0.0.jar
